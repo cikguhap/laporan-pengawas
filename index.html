@@ -136,6 +136,55 @@
   .jalur { position:fixed; top:0; left:0; right:0; z-index:30; background:var(--merah); color:#fff; text-align:center; font-size:13px; padding:6px; }
   .memuat { text-align:center; color:var(--kelabu); padding:20px; font-size:14px; }
   .pasang { margin-top:12px; }
+
+  /* Animasi penghantaran laporan */
+  .fx { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px;
+        background:radial-gradient(circle at 50% 28%, #15365a 0%, #081425 62%, #050c17 100%); color:#cffafe; overflow:hidden; }
+  .fx::before { content:""; position:absolute; inset:0; pointer-events:none;
+        background:repeating-linear-gradient(0deg, rgba(103,232,249,.05) 0 1px, transparent 1px 4px); }
+  .fx-menara { position:absolute; top:calc(54px + env(safe-area-inset-top)); left:50%; width:78px; height:78px; margin-left:-39px; border-radius:50%;
+        border:2px solid #67e8f9; display:grid; place-items:center; color:#67e8f9; background:rgba(8,47,73,.6);
+        box-shadow:0 0 22px rgba(34,211,238,.45); transition:all .4s; }
+  .fx-menara svg { width:36px; height:36px; }
+  .fx-menara::after { content:""; position:absolute; inset:-12px; border-radius:50%; border:1.5px solid rgba(103,232,249,.35); animation:denyut 1.6s ease-out infinite; }
+  .fx-menara.terima { border-color:#4ade80; color:#4ade80; box-shadow:0 0 34px rgba(74,222,128,.6); }
+  .fx-menara.terima::after { border-color:rgba(74,222,128,.5); }
+  .fx-menara.gagal { border-color:#f87171; color:#f87171; box-shadow:0 0 30px rgba(248,113,113,.5); }
+  @keyframes denyut { from { transform:scale(.85); opacity:1; } to { transform:scale(1.35); opacity:0; } }
+  .fx-alur { position:absolute; left:50%; top:calc(140px + env(safe-area-inset-top)); bottom:52%; width:2px; margin-left:-1px; opacity:0; transition:opacity .4s;
+        background:repeating-linear-gradient(180deg, rgba(103,232,249,.75) 0 8px, transparent 8px 16px); background-size:2px 16px; animation:alur .5s linear infinite; }
+  .fx.hantar .fx-alur { opacity:1; }
+  @keyframes alur { to { background-position:0 -16px; } }
+  .fx-kertas { position:relative; width:min(330px, 84vw); min-height:150px; background:#fffdf7; color:#111827; border-radius:12px; padding:16px 18px;
+        box-shadow:0 18px 40px rgba(0,0,0,.45); border-top:5px solid var(--emas); transition:background .5s, color .5s, border-color .5s, transform .7s cubic-bezier(.6,0,.4,1), opacity .7s;
+        font-size:13.5px; line-height:1.55; }
+  .fx-kertas b { display:block; font-size:15px; margin-bottom:6px; }
+  .fx-kertas pre { margin:0; white-space:pre-wrap; word-break:break-all; font:inherit; }
+  .fx-kertas.kod { background:rgba(8,47,73,.85); color:#67e8f9; border-top-color:#22d3ee; box-shadow:0 0 28px rgba(34,211,238,.35);
+        font-family:ui-monospace, "SFMono-Regular", Consolas, monospace; }
+  .fx.hantar .fx-kertas { transform:translateY(-34vh) scale(.06); opacity:0; }
+  .fx-bit { position:absolute; left:50%; top:52%; font-family:ui-monospace, Consolas, monospace; font-size:12px; color:#a5f3fc; white-space:nowrap;
+        text-shadow:0 0 6px #22d3ee; opacity:0; pointer-events:none; }
+  .fx.hantar .fx-bit { animation:naik 1.15s linear infinite; }
+  @keyframes naik { 0% { transform:translate(-50%,0); opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { transform:translate(-50%,-38vh) scale(.6); opacity:0; } }
+  .fx-status { position:relative; margin-top:26px; font-weight:700; letter-spacing:.12em; font-size:12.5px; text-transform:uppercase; color:#a5f3fc; text-align:center; min-height:18px; }
+  .fx-status.gagal { color:#fecaca; letter-spacing:.02em; text-transform:none; font-size:14px; }
+  .fx-holo { position:relative; width:min(360px, 88vw); padding:24px 20px 18px; border-radius:18px; text-align:center; color:#ecfeff;
+        background:linear-gradient(180deg, rgba(34,211,238,.20), rgba(8,47,73,.62)); border:1.5px solid rgba(103,232,249,.85);
+        box-shadow:0 0 34px rgba(34,211,238,.45), inset 0 0 26px rgba(34,211,238,.16); animation:holoMasuk .75s ease-out both, kelip 4s 1s infinite; }
+  .fx-holo::before { content:""; position:absolute; inset:0; border-radius:18px; pointer-events:none;
+        background:repeating-linear-gradient(0deg, rgba(165,243,252,.07) 0 1px, transparent 1px 3px); }
+  .fx-holo .tanda { width:58px; height:58px; margin:0 auto 10px; border-radius:50%; display:grid; place-items:center; color:#4ade80;
+        border:2px solid #4ade80; box-shadow:0 0 18px rgba(74,222,128,.5); }
+  .fx-holo .tanda svg { width:30px; height:30px; }
+  .fx-holo .label { font-size:11px; letter-spacing:.18em; color:#67e8f9; font-weight:700; }
+  .fx-holo h2 { margin:6px 0 8px; font-size:20px; color:#fff; }
+  .fx-holo p { margin:0 0 8px; font-size:15px; line-height:1.5; }
+  .fx-holo .meta { font-size:12.5px; color:#a5f3fc; margin-bottom:16px; }
+  .fx-holo .btn { position:relative; }
+  @keyframes holoMasuk { 0% { opacity:0; transform:scaleY(.02) scaleX(.6); } 35% { opacity:1; transform:scaleY(.03) scaleX(1); } 100% { opacity:1; transform:scale(1); } }
+  @keyframes kelip { 0%, 92%, 100% { opacity:1; } 94% { opacity:.75; } 96% { opacity:.95; } }
+  @media (prefers-reduced-motion: reduce) { .fx *, .fx *::after { animation-duration:.01s !important; transition-duration:.01s !important; } }
 </style>
 </head>
 <body>
@@ -152,7 +201,7 @@
       <input id="id" name="id" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="contoh: nama.anda">
       <label for="kata">Kata laluan</label>
       <input id="kata" name="kata" type="password" autocomplete="current-password">
-      <p class="nota">Guna ID dan kata laluan yang sama seperti portal Bilik Disiplin.</p>
+      <p class="nota">Guna ID dan kata laluan yang sama seperti portal Bilik Disiplin. Jika anda membuka aplikasi ini dari portal, anda akan log masuk secara automatik.</p>
       <p class="ralat" id="ralatLog" role="alert"></p>
       <button class="btn emas penuh" id="btnLog" type="submit">Log masuk</button>
       <button class="btn garis penuh pasang" id="btnPasang" type="button" hidden>Pasang aplikasi di telefon</button>
@@ -160,7 +209,7 @@
     </form>
     <div class="kaki">
       Untuk kegunaan pengawas dan guru disiplin SMK Bugaya II sahaja<br>
-      <span id="versiKaki">Versi 1.0 · 8 Disember 2026</span><br>
+      <span id="versiKaki">Versi 1.1 · 9 Disember 2026</span><br>
       Oleh Cikgu Henry Able Padtong
     </div>
   </div>
@@ -289,9 +338,28 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
+<div class="fx" id="fx" role="dialog" aria-modal="true" aria-labelledby="fxStatus" hidden>
+  <div class="fx-menara" id="fxMenara" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8M8.5 21h7"/><circle cx="12" cy="11" r="2"/><path d="M8.2 14.8a5.4 5.4 0 0 1 0-7.6M15.8 7.2a5.4 5.4 0 0 1 0 7.6M5.4 17.6a9.4 9.4 0 0 1 0-13.2M18.6 4.4a9.4 9.4 0 0 1 0 13.2"/></svg>
+  </div>
+  <div class="fx-alur" aria-hidden="true"></div>
+  <div id="fxBit" aria-hidden="true"></div>
+  <div class="fx-kertas" id="fxKertas"><b id="fxTajuk"></b><pre id="fxBaris"></pre></div>
+  <div class="fx-holo" id="fxHolo" hidden>
+    <div class="tanda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="label">HOLOGRAM BILIK DISIPLIN</div>
+    <h2 id="fxHoloTajuk">Laporan diterima</h2>
+    <p id="fxHoloTeks"></p>
+    <div class="meta" id="fxHoloMeta"></div>
+    <button class="btn emas penuh" id="fxSelesai" type="button">Selesai</button>
+  </div>
+  <p class="fx-status" id="fxStatus" aria-live="polite"></p>
+  <button class="btn garis" id="fxKembali" type="button" hidden style="position:relative;margin-top:14px;background:transparent;color:#fff;border-color:rgba(255,255,255,.6)">Kembali ke borang</button>
+</div>
+
 <script>
 'use strict';
-var VERSI = '1.0';
+var VERSI = '1.1';
 var $ = function (id) { return document.getElementById(id); };
 var S = { token: '', u: null, rj: null, pasukan: null, panel: 'utama' };
 
@@ -475,6 +543,74 @@ function semakHarian() {
   }).catch(function () { });
 }
 
+
+/* ---------- Animasi: laporan menjadi kod lalu dihantar ---------- */
+var KOD = '0123456789ABCDEF{}[]<>/=#$%;:';
+function kodRawak(n) { var o = ''; for (var i = 0; i < n; i++) o += KOD.charAt(Math.floor(Math.random() * KOD.length)); return o; }
+function tunggu(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var kurangGerak = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hantarBeranimasi(o) {
+  // o: { tajuk, baris:[...], janji: () => Promise, jenis, meta }
+  var fx = $('fx'), kertas = $('fxKertas'), pre = $('fxBaris');
+  fx.className = 'fx'; fx.hidden = false;
+  kertas.className = 'fx-kertas'; $('fxHolo').hidden = true; $('fxKembali').hidden = true;
+  $('fxMenara').className = 'fx-menara';
+  $('fxStatus').className = 'fx-status'; $('fxStatus').textContent = 'Menyediakan laporan…';
+  $('fxTajuk').textContent = o.tajuk;
+  var asal = o.baris.join('\n');
+  pre.textContent = asal;
+  $('fxBit').innerHTML = [0, 1, 2, 3, 4, 5].map(function (i) {
+    return '<span class="fx-bit" style="animation-delay:' + (i * 0.19).toFixed(2) + 's;margin-left:' + ((i % 3) - 1) * 46 + 'px">' + kodRawak(6 + (i % 3) * 2) + '</span>';
+  }).join('');
+  var mula = performance.now(), janji = o.janji(), tempoh = kurangGerak ? 200 : 1500;
+  var keputusan = janji.then(function (r) { return { ok: true, r: r }; }, function (e) { return { ok: false, e: e }; });
+  return new Promise(function (siap) {
+    function langkah() {
+      var f = Math.min(1, (performance.now() - mula) / tempoh), keluar = '';
+      for (var i = 0, n = asal.length; i < n; i++) {
+        var c = asal.charAt(i);
+        if (c === '\n' || c === ' ') { keluar += c; continue; }
+        var ambang = i / n;
+        keluar += ambang < f - 0.06 ? KOD.charAt(Math.floor(Math.random() * KOD.length)) : ambang < f ? kodRawak(1) : c;
+      }
+      pre.textContent = keluar;
+      if (f > 0.25 && kertas.className.indexOf('kod') < 0) { kertas.className = 'fx-kertas kod'; $('fxStatus').textContent = 'Mengekod laporan…'; }
+      if (f < 1) requestAnimationFrame(langkah); else siap();
+    }
+    requestAnimationFrame(langkah);
+  }).then(function () {
+    fx.className = 'fx hantar';
+    $('fxStatus').textContent = 'Menghantar kod laporan…';
+    return Promise.all([keputusan, tunggu(kurangGerak ? 200 : 1600)]);
+  }).then(function (x) {
+    var k = x[0];
+    fx.className = 'fx';
+    kertas.style.display = 'none';
+    if (!k.ok) {
+      $('fxMenara').className = 'fx-menara gagal';
+      $('fxStatus').className = 'fx-status gagal';
+      $('fxStatus').textContent = 'Laporan belum dihantar: ' + k.e.message;
+      $('fxKembali').hidden = false; $('fxKembali').focus();
+      throw k.e;
+    }
+    $('fxMenara').className = 'fx-menara terima';
+    $('fxStatus').textContent = 'Kod laporan diterima';
+    return tunggu(kurangGerak ? 100 : 650).then(function () {
+      var nama = namaPendek(S.u.nama), r = k.r;
+      $('fxStatus').textContent = '';
+      $('fxHoloTeks').textContent = r.telegram
+        ? 'Terima kasih, ' + nama + ', atas laporan anda. Guru disiplin telah dimaklumkan.'
+        : 'Terima kasih, ' + nama + ', atas laporan anda. Laporan telah disimpan dan guru disiplin akan dimaklumkan sebentar lagi.';
+      $('fxHoloMeta').textContent = o.meta + (r.id ? ' · No. rujukan ' + r.id : '');
+      $('fxHolo').hidden = false;
+      $('fxSelesai').focus();
+      return r;
+    });
+  });
+}
+function tutupFx() { $('fx').hidden = true; $('fxKertas').style.display = ''; }
+$('fxKembali').onclick = tutupFx;
+
 $('borangHarian').onsubmit = function (e) {
   e.preventDefault();
   var r = $('ralatHarian'); r.textContent = '';
@@ -489,14 +625,23 @@ $('borangHarian').onsubmit = function (e) {
   var d = { tarikh: $('hTarikh').value, sesi: $('hSesi').value, kawasan: $('hKawasan').value, tidakHadir: tidakHadir, kes: kes,
             kebersihan: bersih.value, kesKhas: $('hKhas').value, tindakan: $('hTindakan').value, catatan: $('hCatatan').value };
   var b = $('btnHarian'); b.disabled = true; b.textContent = 'Menghantar…';
-  panggil('hantar_harian', S.token, d).then(function (res) {
-    toast(res.telegram ? 'Laporan dihantar. Guru disiplin telah dimaklumkan di Telegram.' : 'Laporan disimpan. Notifikasi Telegram belum berjaya; guru akan menghantar semula.');
+  var jumlah = 0, senaraiKes = [];
+  S.rj.kategori.forEach(function (k) { if (kes[k]) { jumlah += kes[k]; senaraiKes.push(k + ': ' + kes[k]); } });
+  var bilAhli = document.querySelectorAll('#hAhli input[type=checkbox]').length;
+  hantarBeranimasi({
+    tajuk: 'Laporan Harian · ' + S.u.pasukan,
+    baris: ['Tarikh: ' + panjang(d.tarikh), 'Sesi: ' + d.sesi, 'Kawasan: ' + (d.kawasan || '-'),
+      'Kehadiran: ' + (bilAhli - tidakHadir.length) + '/' + bilAhli, 'Kes direkod: ' + jumlah].concat(senaraiKes.slice(0, 4))
+      .concat(['Kebersihan: ' + d.kebersihan, 'Penghantar: ' + S.u.nama]),
+    meta: 'Laporan Harian · ' + S.u.pasukan + ' · ' + panjang(d.tarikh),
+    janji: function () { return panggil('hantar_harian', S.token, d); }
+  }).then(function (res) {
+    $('fxSelesai').onclick = function () { tutupFx(); tukar('utama'); };
     $('borangHarian').reset();
     document.querySelectorAll('#hKes output').forEach(function (o) { o.textContent = '0'; o.parentNode.classList.remove('ada'); });
     document.querySelectorAll('#hAhli label').forEach(function (l) { l.classList.remove('tidak'); });
     kiraJumlah();
     $('hTarikh').value = S.rj.hariIni; $('hKawasan').value = S.u.kawasan || '';
-    tukar('utama');
   }).catch(function (err) { r.textContent = err.message; })
     .then(function () { b.disabled = false; b.textContent = 'Hantar laporan harian'; });
 };
@@ -541,10 +686,16 @@ $('borangMingguan').onsubmit = function (e) {
   var d = { tarikh: $('mTarikh').value, pencapaian: $('mPencapaian').value, isu: $('mIsu').value, pasukanTerbaik: $('mTerbaik').value,
             cadangan: $('mCadangan').value, perhatian: $('mPerhatian').value };
   var b = $('btnMingguan'); b.disabled = true; b.textContent = 'Menghantar…';
-  panggil('hantar_mingguan', S.token, d).then(function (res) {
-    toast(res.telegram ? 'Laporan mingguan dihantar. Guru disiplin telah dimaklumkan di Telegram.' : 'Laporan mingguan disimpan. Notifikasi Telegram belum berjaya.');
+  var R = S.minggu || {}, julat = pendek(R.mula || d.tarikh) + ' – ' + pendek(R.akhir || d.tarikh);
+  hantarBeranimasi({
+    tajuk: 'Laporan Mingguan Ketua Pengawas',
+    baris: ['Minggu: ' + julat, 'Laporan harian: ' + (R.bilLaporan || 0), 'Jumlah kes: ' + (R.jumlahKes || 0),
+      'Pasukan terbaik: ' + (d.pasukanTerbaik || '-'), 'Pencapaian: ' + d.pencapaian.slice(0, 90), 'Penghantar: ' + S.u.nama],
+    meta: 'Laporan Mingguan · ' + julat,
+    janji: function () { return panggil('hantar_mingguan', S.token, d); }
+  }).then(function (res) {
+    $('fxSelesai').onclick = function () { tutupFx(); muatMinggu(); };
     $('borangMingguan').reset();
-    muatMinggu();
   }).catch(function (err) { r.textContent = err.message; })
     .then(function () { b.disabled = false; b.textContent = 'Hantar laporan mingguan'; });
 };
@@ -612,9 +763,42 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 $('btnPasang').onclick = function () { if (pasangAcara) { pasangAcara.prompt(); pasangAcara = null; $('btnPasang').hidden = true; } };
 if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('notaIos').hidden = false;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
-$('versiKaki').textContent = 'Versi ' + VERSI + ' · 8 Disember 2026';
+$('versiKaki').textContent = 'Versi ' + VERSI + ' · 9 Disember 2026';
 
+/* Token sesi dari portal Bilik Disiplin dihantar dalam #...&t=TOKEN; buang segera daripada alamat. */
+function ambilTokenBilik() {
+  var h = location.hash.slice(1), m = h.match(/(?:^|&)t=([^&]+)/);
+  if (!m) return '';
+  var baki = h.replace(/(?:^|&)t=[^&]+/, '').replace(/^&/, '');
+  try { history.replaceState(null, '', location.pathname + location.search + (baki ? '#' + baki : '')); } catch (e) { }
+  try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
+}
+function sambungBilik(tb) {
+    var lama = baca('lp_token');
+    if (lama) panggil('log_keluar', lama).catch(function () { });
+    simpan('lp_token', '');
+    var b = $('btnLog'); b.disabled = true; b.textContent = 'Menyambung dari Bilik Disiplin…';
+    panggil('log_masuk_bilik', tb).then(function (d) {
+      S.token = d.token; simpan('lp_token', d.token); mula(d);
+    }).catch(function (err) {
+      $('ralatLog').innerHTML = err.message === 'MESTI_TUKAR'
+        ? 'Anda perlu menukar kata laluan sementara dahulu di portal <a href="https://cikguhap.github.io/bilik-disiplin/" target="_blank" rel="noopener">Bilik Disiplin</a>.'
+        : esc(err.message);
+    }).then(function () { b.disabled = false; b.textContent = 'Log masuk'; });
+}
+window.addEventListener('hashchange', function () {
+  var tb = ambilTokenBilik();
+  if (tb) {
+    if (S.u) { S.token = ''; S.u = null; S.pasukan = null; $('hAhli').dataset.siap = ''; $('rPasukan').innerHTML = ''; $('app').hidden = true; $('log').hidden = false; }
+    sambungBilik(tb);
+    return;
+  }
+  var h = location.hash.slice(1);
+  if (S.u && ['utama', 'harian', 'mingguan', 'rekod', 'pasukan'].indexOf(h) >= 0 && h !== S.panel) tukar(h);
+});
 (function () {
+  var tb = ambilTokenBilik();
+  if (tb) { sambungBilik(tb); return; }
   var t = baca('lp_token');
   if (!t) return;
   S.token = t;
