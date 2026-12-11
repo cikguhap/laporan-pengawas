@@ -201,7 +201,7 @@
       <input id="id" name="id" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="contoh: nama.anda">
       <label for="kata">Kata laluan</label>
       <input id="kata" name="kata" type="password" autocomplete="current-password">
-      <p class="nota">Guna ID dan kata laluan yang sama seperti portal Bilik Disiplin. Jika anda membuka aplikasi ini dari portal, anda akan log masuk secara automatik.</p>
+      <p class="nota">Guna ID dan kata laluan Sekolah Maya. Jika anda sudah log masuk di Sekolah Maya, aplikasi ini terbuka secara automatik.</p>
       <p class="ralat" id="ralatLog" role="alert"></p>
       <button class="btn emas penuh" id="btnLog" type="submit">Log masuk</button>
       <button class="btn garis penuh pasang" id="btnPasang" type="button" hidden>Pasang aplikasi di telefon</button>
@@ -209,7 +209,7 @@
     </form>
     <div class="kaki">
       Untuk kegunaan pengawas dan guru disiplin SMK Bugaya II sahaja<br>
-      <span id="versiKaki">Versi 1.1 · 9 Disember 2026</span><br>
+      <span id="versiKaki">Versi 1.2 · 11 Disember 2026</span><br>
       Oleh Cikgu Henry Able Padtong
     </div>
   </div>
@@ -359,7 +359,7 @@
 
 <script>
 'use strict';
-var VERSI = '1.1';
+var VERSI = '1.2';
 var $ = function (id) { return document.getElementById(id); };
 var S = { token: '', u: null, rj: null, pasukan: null, panel: 'utama' };
 
@@ -379,7 +379,7 @@ function panggil(fn) {
     })
     .then(function (j) {
       if (!j.ok) {
-        if (j.ralat === 'SESI_TAMAT') { keluar('Sesi tamat. Sila log masuk semula.'); throw new Error('Sesi tamat.'); }
+        if (j.ralat === 'SESI_TAMAT') { if (fn !== 'log_keluar') { tutupSesi('Sesi tamat. Menyambung semula…'); sambung(); } throw new Error('Sesi tamat.'); }
         throw new Error(j.ralat);
       }
       return j.data;
@@ -396,32 +396,73 @@ function panjang(iso) { var d = dIso(iso); return HARI[d.getUTCDay()] + ', ' + d
 function pendek(iso) { if (!iso) return ''; var p = iso.slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function isnin(iso) { var d = dIso(iso); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return isoD(d); }
 
-/* ---------- Log masuk ---------- */
+/* ---------- Log masuk (akaun Sekolah Maya) ---------- */
+var URL_IDENTITI = 'https://script.google.com/macros/s/AKfycbxZj5Yu6AUFwk9CS-v4sIz3TBN8oUPAtJk1XmIL9fZbMXw57S91ajO_2d-g4mPgrQ/exec';
+var LOBI = 'https://cikguhap.github.io/virtual-school/';
+var KUNCI_I = 'sekolah-maya-identiti', PROFIL_I = 'sekolah-maya-profil';
+var PAUTAN_LOBI = '<a href="' + LOBI + '">lobi Sekolah Maya</a>';
+
+function identiti(fn, args) {
+  if (!navigator.onLine) return Promise.reject(new Error('Tiada sambungan Internet.'));
+  return fetch(URL_IDENTITI, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .catch(function () { throw new Error('Tidak dapat menghubungi pelayan log masuk. Semak Internet.'); })
+    .then(function (j) { if (!j.ok) throw new Error(j.ralat); return j.data; });
+}
+function buangIdentiti() { simpan(KUNCI_I, ''); simpan(PROFIL_I, ''); }
+function sibuk(teks) { var b = $('btnLog'); b.disabled = !!teks; b.textContent = teks || 'Log masuk'; }
+function paparRalatLog(m) {
+  if (m === 'MESTI_TUKAR') $('ralatLog').innerHTML = 'Anda perlu menukar kata laluan sementara dahulu di ' + PAUTAN_LOBI + ', kemudian buka semula aplikasi ini.';
+  else $('ralatLog').textContent = m;
+}
+
+/* Token Identiti -> sesi Laporan Pengawas */
+function sambung() {
+  var ti = baca(KUNCI_I);
+  if (!ti) return;
+  sibuk('Menyambung…');
+  panggil('log_masuk_identiti', ti).then(function (d) {
+    S.token = d.token; simpan('lp_token', d.token); simpan('lp_ident', ti);
+    $('ralatLog').textContent = '';
+    mula(d);
+  }).catch(function (err) {
+    if (err.message === 'IDENTITI_TAMAT') { buangIdentiti(); paparRalatLog('Sesi Sekolah Maya tamat. Sila log masuk semula.'); }
+    else paparRalatLog(err.message);
+  }).then(function () { sibuk(''); });
+}
+
 $('borangLog').onsubmit = function (e) {
   e.preventDefault();
   var id = $('id').value.trim(), kata = $('kata').value;
   $('ralatLog').textContent = '';
   if (!id || !kata) { $('ralatLog').textContent = 'Sila isi ID dan kata laluan.'; return; }
-  var b = $('btnLog'); b.disabled = true; b.textContent = 'Menyemak…';
-  panggil('log_masuk', id, kata).then(function (d) {
-    S.token = d.token; simpan('lp_token', d.token);
+  sibuk('Menyemak…');
+  identiti('logMasuk', [id, kata]).then(function (d) {
     $('kata').value = '';
-    mula(d);
-  }).catch(function (err) {
-    $('ralatLog').innerHTML = err.message === 'MESTI_TUKAR'
-      ? 'Anda perlu menukar kata laluan sementara dahulu di portal <a href="https://cikguhap.github.io/bilik-disiplin/" target="_blank" rel="noopener">Bilik Disiplin</a>, kemudian log masuk di sini dengan kata laluan baharu.'
-      : esc(err.message);
-  }).then(function () { b.disabled = false; b.textContent = 'Log masuk'; });
+    simpan(PROFIL_I, ''); simpan(KUNCI_I, d.token);
+    if (d.mestiTukar) { paparRalatLog('MESTI_TUKAR'); sibuk(''); return; }
+    sambung();
+  }).catch(function (err) { paparRalatLog(err.message); sibuk(''); });
 };
 
-function keluar(mesej) {
-  if (S.token) panggil('log_keluar', S.token).catch(function () { });
-  S.token = ''; S.u = null; S.pasukan = null; simpan('lp_token', ''); $('toast').hidden = true;
+/* Tutup sesi aplikasi ini sahaja (akaun Sekolah Maya kekal) */
+function tutupSesi(mesej) {
+  S.token = ''; S.u = null; S.pasukan = null; simpan('lp_token', ''); simpan('lp_ident', ''); $('toast').hidden = true;
   $('hAhli').dataset.siap = ''; $('rPasukan').innerHTML = ''; $('rDari').value = ''; $('mTarikh').value = '';
   $('app').hidden = true; $('log').hidden = false;
   $('ralatLog').textContent = mesej || '';
 }
-$('btnKeluar').onclick = function () { keluar(''); };
+/* Butang Log keluar: keluar dari seluruh Sekolah Maya, sama seperti bilik lain */
+function logKeluarSemua() {
+  var lp = S.token, ti = baca(KUNCI_I);
+  if (lp) panggil('log_keluar', lp).catch(function () { });
+  buangIdentiti();
+  tutupSesi('Anda telah log keluar dari Sekolah Maya.');
+  if (ti) identiti('logKeluar', [ti]).catch(function () { });
+}
+$('btnKeluar').onclick = logKeluarSemua;
+/* Log keluar di tab lain */
+window.addEventListener('storage', function (e) { if (e.key === KUNCI_I && !e.newValue && S.u) tutupSesi('Anda telah log keluar dari Sekolah Maya.'); });
 
 function mula(d) {
   S.u = d.pengguna; S.rj = d.rujukan;
@@ -763,46 +804,28 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 $('btnPasang').onclick = function () { if (pasangAcara) { pasangAcara.prompt(); pasangAcara = null; $('btnPasang').hidden = true; } };
 if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('notaIos').hidden = false;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
-$('versiKaki').textContent = 'Versi ' + VERSI + ' · 9 Disember 2026';
+$('versiKaki').textContent = 'Versi ' + VERSI + ' · 11 Disember 2026';
 
-/* Token sesi dari portal Bilik Disiplin dihantar dalam #...&t=TOKEN; buang segera daripada alamat. */
-function ambilTokenBilik() {
-  var h = location.hash.slice(1), m = h.match(/(?:^|&)t=([^&]+)/);
-  if (!m) return '';
-  var baki = h.replace(/(?:^|&)t=[^&]+/, '').replace(/^&/, '');
+/* Pautan lama mungkin membawa #t=TOKEN: buang daripada alamat, tidak digunakan lagi. */
+function bersihkanAlamat() {
+  var h = location.hash.slice(1);
+  if (!/(^|&)t=/.test(h)) return;
+  var baki = h.replace(/(?:^|&)t=[^&]*/, '').replace(/^&/, '');
   try { history.replaceState(null, '', location.pathname + location.search + (baki ? '#' + baki : '')); } catch (e) { }
-  try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
-}
-function sambungBilik(tb) {
-    var lama = baca('lp_token');
-    if (lama) panggil('log_keluar', lama).catch(function () { });
-    simpan('lp_token', '');
-    var b = $('btnLog'); b.disabled = true; b.textContent = 'Menyambung dari Bilik Disiplin…';
-    panggil('log_masuk_bilik', tb).then(function (d) {
-      S.token = d.token; simpan('lp_token', d.token); mula(d);
-    }).catch(function (err) {
-      $('ralatLog').innerHTML = err.message === 'MESTI_TUKAR'
-        ? 'Anda perlu menukar kata laluan sementara dahulu di portal <a href="https://cikguhap.github.io/bilik-disiplin/" target="_blank" rel="noopener">Bilik Disiplin</a>.'
-        : esc(err.message);
-    }).then(function () { b.disabled = false; b.textContent = 'Log masuk'; });
 }
 window.addEventListener('hashchange', function () {
-  var tb = ambilTokenBilik();
-  if (tb) {
-    if (S.u) { S.token = ''; S.u = null; S.pasukan = null; $('hAhli').dataset.siap = ''; $('rPasukan').innerHTML = ''; $('app').hidden = true; $('log').hidden = false; }
-    sambungBilik(tb);
-    return;
-  }
+  bersihkanAlamat();
   var h = location.hash.slice(1);
   if (S.u && ['utama', 'harian', 'mingguan', 'rekod', 'pasukan'].indexOf(h) >= 0 && h !== S.panel) tukar(h);
 });
 (function () {
-  var tb = ambilTokenBilik();
-  if (tb) { sambungBilik(tb); return; }
-  var t = baca('lp_token');
-  if (!t) return;
-  S.token = t;
-  panggil('profil', t).then(mula).catch(function () { S.token = ''; simpan('lp_token', ''); });
+  bersihkanAlamat();
+  var ti = baca(KUNCI_I), lp = baca('lp_token');
+  if (!ti) { simpan('lp_token', ''); simpan('lp_ident', ''); return; }
+  // Sesi aplikasi hanya diguna semula jika ia milik akaun Sekolah Maya yang sama
+  if (!lp || baca('lp_ident') !== ti) { sambung(); return; }
+  S.token = lp;
+  panggil('profil', lp).then(mula).catch(function (e) { if (e.message !== 'Sesi tamat.') { S.token = ''; simpan('lp_token', ''); paparRalatLog(e.message); } });
 })();
 </script>
 </body>
