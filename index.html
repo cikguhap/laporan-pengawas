@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="tetapan.js"></script>
-<script src="notis-pdf.js"></script>
+<script src="notis-pdf.js?v=2.1"></script>
 <style>
   :root { --biru:#13233d; --biru2:#20365a; --emas:#e0b252; --kertas:#fffdf7; --teks:#111827; --kelabu:#6b7280;
           --garis:#e5e1d6; --hijau:#15803d; --merah:#b91c1c; --kuning:#a16207; }
@@ -144,7 +144,7 @@
   .kotak-semak input[type=checkbox] { width:22px; height:22px; min-height:0; flex:none; accent-color:var(--biru); }
   .kotak-semak small { display:block; color:var(--kelabu); font-size:11.5px; }
   .baris3 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  #ttd { display:block; width:100%; aspect-ratio:10/3; border:1.5px dashed #9ca3af; border-radius:10px; background:#fff; touch-action:none; cursor:crosshair; }
+  #ttd, #ttdH { display:block; width:100%; aspect-ratio:10/3; border:1.5px dashed #9ca3af; border-radius:10px; background:#fff; touch-action:none; cursor:crosshair; }
   input[readonly] { background:#f3f4f6; color:#4b5563; }
 
   /* Animasi penghantaran laporan */
@@ -219,7 +219,7 @@
     </form>
     <div class="kaki">
       Untuk kegunaan pengawas dan guru disiplin SMK Bugaya II sahaja<br>
-      <span id="versiKaki">Versi 2.0 · 30 Disember 2026</span><br>
+      <span id="versiKaki">Versi 2.1 · 30 Disember 2026</span><br>
       Oleh Cikgu Henry Able Padtong
     </div>
   </div>
@@ -243,14 +243,55 @@
         <div class="grid2" id="pintasan"></div>
       </div>
       <div class="kad">
-        <h3>Notis salah laku hari ini</h3>
-        <p class="kecil">Bilangan notis yang direkod oleh setiap pasukan.</p>
+        <h3>Status laporan harian hari ini</h3>
+        <p class="kecil">Hijau: sudah dihantar. Kuning: belum dihantar.</p>
         <ul class="status" id="statusHari"><li class="memuat">Memuatkan…</li></ul>
       </div>
     </section>
 
+    <!-- Laporan harian -->
+    <section id="p-harian" data-tajuk="Laporan Harian" hidden>
+      <div id="hMaklum"></div>
+      <form id="borangHarian" novalidate>
+        <div class="kad">
+          <h2 id="harianPasukan">Laporan Harian</h2>
+          <p class="kecil">Satu laporan bagi setiap pasukan setiap hari. PDF Laporan Pengawas dihantar kepada guru disiplin.</p>
+          <label for="hTarikh">Tarikh</label><input id="hTarikh" type="date" required>
+          <div class="baris3">
+            <div><label for="hHari">Hari</label><input id="hHari" readonly></div>
+            <div><label for="hMasa">Masa</label><input id="hMasa" type="time" required></div>
+          </div>
+          <label for="hTempat">Tempat</label><input id="hTempat" maxlength="60">
+        </div>
+        <div class="kad">
+          <h3>Notis salah laku (diisi automatik)</h3>
+          <p class="kecil">Notis pasukan anda pada tarikh ini masuk ke dalam laporan dan dilampirkan dalam PDF.</p>
+          <ul class="status" id="hNotis"></ul>
+          <button class="btn garis penuh" type="button" data-pergi="notis" style="margin-top:8px">Buat notis salah laku</button>
+        </div>
+        <div class="kad">
+          <h3>Laporan</h3>
+          <label for="hPemerhatian">Pemerhatian sekolah (wajib)</label><textarea id="hPemerhatian" maxlength="800"></textarea>
+          <label for="hKebersihan">Kebersihan (wajib)</label><textarea id="hKebersihan" maxlength="600"></textarea>
+          <label for="hKejadian">Kejadian disiplin</label><textarea id="hKejadian" maxlength="800"></textarea>
+          <label for="hLain">Lain-lain berkaitan Biro Pengawas</label><textarea id="hLain" maxlength="800"></textarea>
+        </div>
+        <div class="kad">
+          <h3>Dilaporkan oleh</h3>
+          <label for="ttdH">Tandatangan (lukis dengan jari)</label>
+          <canvas id="ttdH" width="1000" height="300" aria-label="Ruang tandatangan pelapor"></canvas>
+          <button class="btn garis" id="btnPadamH" type="button" style="margin-top:8px">Padam tandatangan</button>
+          <label for="hPelapor">Nama</label><input id="hPelapor" readonly>
+          <p class="nota">Ruangan "Disahkan oleh" dibiarkan kosong untuk ditandatangani guru pada salinan cetak.</p>
+          <p class="ralat" id="ralatHarian" role="alert"></p>
+          <button class="btn garis penuh" id="btnLihatH" type="button" style="margin-bottom:10px">Pratonton PDF</button>
+          <button class="btn emas penuh" id="btnHarian" type="submit">Hantar laporan harian</button>
+        </div>
+      </form>
+    </section>
+
     <!-- Notis salah laku -->
-    <section id="p-harian" data-tajuk="Notis Salah Laku" hidden>
+    <section id="p-notis" data-tajuk="Notis Salah Laku" hidden>
       <form id="borangNotis" novalidate>
         <div class="kad">
           <h2>Notis Salah Laku Murid</h2>
@@ -350,7 +391,8 @@
 
   <nav class="bawah" aria-label="Menu utama">
     <button data-p="utama" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Utama</button>
-    <button data-p="harian" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 12h6M9 16h4"/></svg>Notis</button>
+    <button data-p="harian" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg>Harian</button>
+    <button data-p="notis" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 12h6M9 16h4"/></svg>Notis</button>
     <button data-p="mingguan" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h10M7 17h6"/></svg>Mingguan</button>
     <button data-p="rekod" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rekod</button>
     <button data-p="pasukan" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/></svg>Pasukan</button>
@@ -381,7 +423,7 @@
 
 <script>
 'use strict';
-var VERSI = '2.0';
+var VERSI = '2.1';
 var $ = function (id) { return document.getElementById(id); };
 var S = { token: '', u: null, rj: null, pasukan: null, panel: 'utama' };
 
@@ -470,7 +512,7 @@ $('borangLog').onsubmit = function (e) {
 /* Tutup sesi aplikasi ini sahaja (akaun Sekolah Maya kekal) */
 function tutupSesi(mesej) {
   S.token = ''; S.u = null; S.pasukan = null; simpan('lp_token', ''); simpan('lp_ident', ''); $('toast').hidden = true;
-  $('borangNotis').reset(); padamTtd(); nyatakan(); nonce = ''; S.notis = null; $('senaraiRekod').innerHTML = '';
+  kosongkanHarian(); $('borangNotis').reset(); padamTtd(); nyatakan(); nonce = ''; S.notis = null; $('senaraiRekod').innerHTML = '';
   $('nTarikh').value = ''; $('nMasa').value = ''; $('rPasukan').innerHTML = ''; $('rDari').value = ''; $('mTarikh').value = '';
   $('app').hidden = true; $('log').hidden = false;
   $('ralatLog').textContent = mesej || '';
@@ -496,22 +538,23 @@ function mula(d) {
   $('salamTarikh').textContent = panjang(S.rj.hariIni);
   $('salamPeranan').textContent = u.guru ? u.peranan : (u.jawatan + (u.pasukan ? ' · ' + u.pasukan : ''));
   document.querySelector('nav [data-p="harian"]').hidden = !u.bolehHarian;
+  document.querySelector('nav [data-p="notis"]').hidden = !u.bolehHarian;
   document.querySelector('nav [data-p="mingguan"]').hidden = !u.lihatSemua;
   var p = '';
-  if (u.bolehHarian) p += '<button class="btn emas" type="button" data-pergi="harian">Notis salah laku</button>';
+  if (u.bolehHarian) p += '<button class="btn emas" type="button" data-pergi="harian">Laporan harian</button><button class="btn emas" type="button" data-pergi="notis">Notis salah laku</button>';
   if (u.lihatSemua) p += '<button class="btn emas" type="button" data-pergi="mingguan">Laporan mingguan</button>';
   p += '<button class="btn garis" type="button" data-pergi="rekod" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Rekod laporan</button>';
   $('pintasan').innerHTML = p;
-  isiBorangNotis();
+  isiBorangNotis(); isiBorangHarian();
   var h = (location.hash || '').slice(1);
-  tukar(['harian', 'mingguan', 'rekod', 'pasukan'].indexOf(h) >= 0 && bolehPanel(h) ? h : 'utama');
+  tukar(['harian', 'notis', 'mingguan', 'rekod', 'pasukan'].indexOf(h) >= 0 && bolehPanel(h) ? h : 'utama');
 }
 function namaPendek(n) {
   var w = String(n || '').split(/\s+/).filter(function (x) { return !/^(BIN|BINTI|BT|B\.|@|A\/L|A\/P)$/i.test(x); });
   return w.slice(0, 2).map(function (x) { return x.charAt(0) + x.slice(1).toLowerCase(); }).join(' ');
 }
 function bolehPanel(p) {
-  if (p === 'harian') return S.u.bolehHarian;
+  if (p === 'harian' || p === 'notis') return S.u.bolehHarian;
   if (p === 'mingguan') return S.u.lihatSemua;
   return true;
 }
@@ -526,7 +569,8 @@ function tukar(p) {
   try { history.replaceState(null, '', '#' + p); } catch (e) { }
   window.scrollTo(0, 0);
   if (p === 'utama') muatStatus();
-  if (p === 'harian') sediaNotis();
+  if (p === 'harian') sediaHarian();
+  if (p === 'notis') sediaNotis();
   if (p === 'mingguan') muatMinggu();
   if (p === 'rekod') sediaRekod();
   if (p === 'pasukan') muatPasukan();
@@ -537,9 +581,11 @@ document.addEventListener('click', function (e) { var t = e.target.closest('[dat
 /* ---------- Utama ---------- */
 function muatStatus() {
   var ul = $('statusHari');
-  panggil('status_notis', S.token, S.rj.hariIni).then(function (L) {
-    ul.innerHTML = L.length ? L.map(function (x) {
-      return '<li><span class="titik ' + (x.bil ? 'ya' : 'tidak') + '"></span><span class="n">' + esc(x.pasukan) + '</span><span class="m">' + x.bil + ' notis</span></li>';
+  Promise.all([panggil('status_harian', S.token, S.rj.hariIni), panggil('status_notis', S.token, S.rj.hariIni)]).then(function (x) {
+    var bil = {}; x[1].forEach(function (n) { bil[n.pasukan] = n.bil; });
+    ul.innerHTML = x[0].length ? x[0].map(function (h) {
+      return '<li><span class="titik ' + (h.sudah ? 'ya' : 'tidak') + '"></span><span class="n">' + esc(h.pasukan) + '</span><span class="m">' +
+        (h.sudah ? 'Dihantar ' + esc(h.masa) : 'Belum dihantar') + '<br>' + (bil[h.pasukan] || 0) + ' notis</span></li>';
     }).join('') : '<li class="memuat">Belum ada pasukan. Guru penasihat perlu mengisi helaian Pasukan.</li>';
   }).catch(function (e) { ul.innerHTML = '<li class="memuat">' + esc(e.message) + '</li>'; });
 }
@@ -551,32 +597,37 @@ function dapatPasukan() {
 }
 
 /* ---------- Notis salah laku ---------- */
-var coretan = [], garisan = null, nonce = '';
-var kanvas = $('ttd'), ctx = kanvas.getContext('2d');
-function titikTtd(e) {
-  var r = kanvas.getBoundingClientRect();
-  return [Math.max(0, Math.min(1000, Math.round((e.clientX - r.left) / r.width * 1000))),
-          Math.max(0, Math.min(300, Math.round((e.clientY - r.top) / r.height * 300)))];
-}
-function lukisTtd() {
-  ctx.clearRect(0, 0, 1000, 300);
-  ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111827';
-  coretan.forEach(function (L) {
-    ctx.beginPath(); ctx.moveTo(L[0], L[1]);
-    for (var i = 0; i < L.length; i += 2) ctx.lineTo(L[i] + (L.length === 2 ? 1 : 0), L[i + 1]);
-    ctx.stroke();
+var nonce = '';
+function padTandatangan(idKanvas, idButang) {
+  var coretan = [], garisan = null, kanvas = $(idKanvas), ctx = kanvas.getContext('2d');
+  function titik(e) {
+    var r = kanvas.getBoundingClientRect();
+    return [Math.max(0, Math.min(1000, Math.round((e.clientX - r.left) / r.width * 1000))),
+            Math.max(0, Math.min(300, Math.round((e.clientY - r.top) / r.height * 300)))];
+  }
+  function lukis() {
+    ctx.clearRect(0, 0, 1000, 300);
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111827';
+    coretan.forEach(function (L) {
+      ctx.beginPath(); ctx.moveTo(L[0], L[1]);
+      for (var i = 0; i < L.length; i += 2) ctx.lineTo(L[i] + (L.length === 2 ? 1 : 0), L[i + 1]);
+      ctx.stroke();
+    });
+  }
+  kanvas.addEventListener('pointerdown', function (e) { e.preventDefault(); kanvas.setPointerCapture(e.pointerId); garisan = titik(e); coretan.push(garisan); lukis(); });
+  kanvas.addEventListener('pointermove', function (e) {
+    if (!garisan) return;
+    var t = titik(e), n = garisan.length;
+    if (Math.abs(t[0] - garisan[n - 2]) + Math.abs(t[1] - garisan[n - 1]) < 6) return;
+    garisan.push(t[0], t[1]); lukis();
   });
+  ['pointerup', 'pointercancel'].forEach(function (n) { kanvas.addEventListener(n, function () { garisan = null; }); });
+  var alat = { nilai: function () { return coretan.map(function (L) { return L.slice(); }); }, padam: function () { coretan = []; garisan = null; lukis(); } };
+  $(idButang).onclick = alat.padam;
+  return alat;
 }
-kanvas.addEventListener('pointerdown', function (e) { e.preventDefault(); kanvas.setPointerCapture(e.pointerId); garisan = titikTtd(e); coretan.push(garisan); lukisTtd(); });
-kanvas.addEventListener('pointermove', function (e) {
-  if (!garisan) return;
-  var t = titikTtd(e), n = garisan.length;
-  if (Math.abs(t[0] - garisan[n - 2]) + Math.abs(t[1] - garisan[n - 1]) < 6) return;
-  garisan.push(t[0], t[1]); lukisTtd();
-});
-['pointerup', 'pointercancel'].forEach(function (n) { kanvas.addEventListener(n, function () { garisan = null; }); });
-function padamTtd() { coretan = []; garisan = null; lukisTtd(); }
-$('btnPadam').onclick = padamTtd;
+var ttdNotis = padTandatangan('ttd', 'btnPadam'), ttdHarian = padTandatangan('ttdH', 'btnPadamH');
+function padamTtd() { ttdNotis.padam(); }
 
 function ditanda(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' input:checked'), function (c) { return c.value; }); }
 function nyatakan() {
@@ -605,14 +656,14 @@ function bacaNotis() {
   var K = ditanda('nKes').map(Number);
   return { tarikh: $('nTarikh').value, masa: $('nMasa').value.slice(0, 5), nama: $('nNama').value.trim().toUpperCase(), kelas: $('nKelas').value.trim().toUpperCase(),
     kesalahan: K, nyata4: K.indexOf(4) >= 0 ? $('n4').value.trim() : '', nyata5: K.indexOf(5) >= 0 ? $('n5').value.trim() : '',
-    rujuk: ditanda('nRujuk'), ttd: coretan.map(function (L) { return L.slice(); }), pencatat: $('nPencatat').value, jawatan: $('nJawatan').value,
+    rujuk: ditanda('nRujuk'), ttd: ttdNotis.nilai(), pencatat: $('nPencatat').value, jawatan: $('nJawatan').value,
     sekolah: 'SMK BUGAYA II' };
 }
 /* PDF: kongsi (telefon) atau muat turun */
-function simpanPdf(n) {
-  var s = notisPdf(n), b = new Uint8Array(s.length);
+function simpanPdf(n, harian) {
+  var s = harian ? harianPdf(n) : notisPdf(n), b = new Uint8Array(s.length);
   for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255;
-  var nama = notisNamaFail(n), fail;
+  var nama = harian ? 'Laporan_Pengawas_' + n.tarikh + '_' + String(n.pasukan || '').replace(/\W+/g, '_') + '.pdf' : notisNamaFail(n), fail;
   try { fail = new File([b], nama, { type: 'application/pdf' }); } catch (e) { }
   var muatTurun = function () {
     var url = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })), a = document.createElement('a');
@@ -625,6 +676,71 @@ function simpanPdf(n) {
 }
 $('btnLihat').onclick = function () { simpanPdf(bacaNotis()); };
 
+
+/* ---------- Laporan harian ---------- */
+var nonceH = '', notisHari = [], sudahHari = false;
+function isiBorangHarian() {
+  $('hTarikh').max = S.rj.hariIni; $('hTarikh').min = tambah(S.rj.hariIni, -S.rj.makshariLewat);
+  $('hPelapor').value = S.u.nama;
+  $('harianPasukan').textContent = 'Laporan Harian' + (S.u.pasukan ? ' · ' + S.u.pasukan : '');
+}
+function kosongkanHarian() {
+  $('borangHarian').reset(); ttdHarian.padam(); nonceH = ''; notisHari = []; $('ralatHarian').textContent = ''; $('hMaklum').innerHTML = ''; $('hNotis').innerHTML = '';
+  $('hTarikh').value = ''; $('hMasa').value = ''; $('hTempat').value = '';
+}
+function sediaHarian() {
+  if (!S.u || !S.u.bolehHarian) return;
+  if (!$('hTarikh').value) $('hTarikh').value = S.rj.hariIni;
+  if (!$('hMasa').value) { var d = new Date(); $('hMasa').value = duaDigit(d.getHours()) + ':' + duaDigit(d.getMinutes()); }
+  if (!$('hTempat').value) $('hTempat').value = S.u.kawasan || '';
+  muatDataHarian();
+}
+function muatDataHarian() {
+  var t = $('hTarikh').value || S.rj.hariIni;
+  $('hHari').value = HARI[dIso(t).getUTCDay()];
+  notisHari = []; $('hMaklum').innerHTML = ''; $('btnHarian').disabled = true;
+  $('hNotis').innerHTML = '<li class="memuat">Memuatkan notis…</li>';
+  panggil('data_harian', S.token, t).then(function (d) {
+    if (t !== $('hTarikh').value) return;
+    notisHari = d.notis; sudahHari = !!d.sudah; $('btnHarian').disabled = sudahHari;
+    $('hNotis').innerHTML = notisHari.length ? notisHari.map(function (n) {
+      return '<li><span class="n">' + esc(n.nama) + '</span><span class="m">' + esc(n.kelas) + '<br>' + esc(n.masa) + '</span></li>';
+    }).join('') : '<li class="memuat">Tiada notis pada tarikh ini.</li>';
+    if (d.sudah) $('hMaklum').innerHTML = '<div class="notis hijau">Laporan bagi tarikh ini sudah dihantar oleh ' + esc(d.sudah) + '. Muat turun PDF di Rekod.</div>';
+  }).catch(function (e) { $('hNotis').innerHTML = '<li class="memuat">' + esc(e.message) + '</li>'; });
+}
+$('hTarikh').addEventListener('change', muatDataHarian);
+function bacaHarian() {
+  return { tarikh: $('hTarikh').value, masa: $('hMasa').value.slice(0, 5), tempat: $('hTempat').value.trim(), pemerhatian: $('hPemerhatian').value.trim(),
+    kebersihan: $('hKebersihan').value.trim(), kejadian: $('hKejadian').value.trim(), lain: $('hLain').value.trim(), ttd: ttdHarian.nilai(),
+    pelapor: S.u.nama, pasukan: S.u.pasukan, jawatan: S.u.jawatan && S.u.jawatan !== 'AHLI' ? S.u.jawatan : 'PENGAWAS', notis: notisHari };
+}
+$('btnLihatH').onclick = function () { simpanPdf(bacaHarian(), true); };
+$('borangHarian').onsubmit = function (e) {
+  e.preventDefault();
+  var r = $('ralatHarian'); r.textContent = '';
+  var d = bacaHarian();
+  var salah = !d.tarikh ? 'Sila pilih tarikh.' : !d.masa ? 'Sila isi masa.' : !d.tempat ? 'Sila isi tempat.' : !d.pemerhatian ? 'Sila isi pemerhatian sekolah.' :
+    !d.kebersihan ? 'Sila isi kebersihan.' : !d.ttd.length ? 'Sila tandatangan laporan.' : '';
+  if (salah) { r.textContent = salah; return; }
+  nonceH = nonceH || Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  d.nonce = nonceH;
+  var kirim = Object.assign({}, d); delete kirim.notis;
+  var b = $('btnHarian'); b.disabled = true; b.textContent = 'Menghantar…';
+  hantarBeranimasi({
+    tajuk: 'Laporan Harian · ' + S.u.pasukan,
+    baris: ['Tarikh: ' + panjang(d.tarikh), 'Masa: ' + d.masa, 'Tempat: ' + d.tempat, 'Notis salah laku: ' + d.notis.length, 'Dilaporkan oleh: ' + d.pelapor],
+    meta: 'Laporan Harian · ' + S.u.pasukan + ' · ' + panjang(d.tarikh),
+    janji: function () { return panggil('hantar_laporan', S.token, kirim); }
+  }).then(function (res) {
+    d.id = res.id; d.notis = res.notis;
+    $('fxPdf').hidden = false;
+    $('fxPdf').onclick = function () { simpanPdf(d, true); };
+    $('fxSelesai').onclick = function () { tutupFx(); tukar('utama'); };
+    kosongkanHarian();
+  }).catch(function (err) { r.textContent = err.message; })
+    .then(function () { b.disabled = false; b.textContent = 'Hantar laporan harian'; });
+};
 
 /* ---------- Animasi: laporan menjadi kod lalu dihantar ---------- */
 var KOD = '0123456789ABCDEF{}[]<>/=#$%;:';
@@ -776,7 +892,7 @@ $('borangMingguan').onsubmit = function (e) {
 /* ---------- Rekod ---------- */
 function sediaRekod() {
   if (!$('rDari').value) { $('rDari').value = tambah(S.rj.hariIni, -13); $('rHingga').value = S.rj.hariIni; }
-  $('rekodNota').textContent = S.u.lihatSemua ? 'Semua notis salah laku dan laporan mingguan.' : 'Notis ' + S.u.pasukan + ' dan laporan mingguan Ketua Pengawas.';
+  $('rekodNota').textContent = S.u.lihatSemua ? 'Semua laporan harian, notis dan laporan mingguan.' : 'Laporan dan notis ' + S.u.pasukan + ' dan laporan mingguan Ketua Pengawas.';
   $('rPasukanBalut').hidden = !S.u.lihatSemua;
   if (S.u.lihatSemua && !$('rPasukan').options.length) {
     dapatPasukan().then(function (L) {
@@ -791,7 +907,7 @@ function muatRekod() {
   var el = $('senaraiRekod');
   el.innerHTML = '<div class="memuat">Memuatkan…</div>';
   var tapis = { dari: $('rDari').value, hingga: $('rHingga').value, pasukan: S.u.lihatSemua ? $('rPasukan').value : '' };
-  Promise.all([panggil('senarai', S.token, tapis), panggil('senarai_notis', S.token, tapis)]).then(function (x) {
+  Promise.all([panggil('senarai', S.token, tapis), panggil('senarai_notis', S.token, tapis), panggil('senarai_harian', S.token, tapis)]).then(function (x) {
     var R = x[0], kat = S.rj.kategori;
     S.notis = x[1];
     var H = x[1].map(function (o, i) {
@@ -801,6 +917,14 @@ function muatRekod() {
         baris('Dirujuk', o.rujuk.join(', ') || '-') + baris('Pencatat', o.pencatat + ' · ' + o.pasukan) + baris('No. rujukan', o.id) +
         (S.u.guru ? baris('Telegram', o.telegram) : '') + '</dl><button class="btn emas penuh" type="button" data-pdf="' + i + '" style="margin-top:10px">Muat turun PDF rasmi</button></div></details>' };
     });
+    S.harian = x[2];
+    H = H.concat(x[2].map(function (o, i) {
+      return { masa: o.dihantar, html: '<details><summary><span class="jenis h">HARIAN</span><span class="ringkas-teks"><b>' + esc(o.pasukan) + ' · ' + esc(pendek(o.tarikh)) + '</b><span>' +
+        esc(o.tempat) + '</span></span><span class="bil">' + o.notis.length + ' notis</span></summary><div class="isi"><dl>' +
+        baris('Masa', o.masa) + baris('Pemerhatian', o.pemerhatian) + baris('Kebersihan', o.kebersihan) + baris('Kejadian', o.kejadian) + baris('Lain-lain', o.lain) +
+        baris('Pelapor', o.pelapor) + baris('No. rujukan', o.id) + (S.u.guru ? baris('Telegram', o.telegram) : '') +
+        '</dl><button class="btn emas penuh" type="button" data-harian="' + i + '" style="margin-top:10px">Muat turun PDF laporan</button></div></details>' };
+    }));
     var M = R.mingguan.map(function (o) {
       var kes = kat.map(function (k) { return k + ': ' + (o.kes[k] || 0); }).join('\n');
       return { masa: o.dihantar, html: '<details><summary><span class="jenis m">MINGGUAN</span><span class="ringkas-teks"><b>' + esc(pendek(o.mula)) + ' – ' + esc(pendek(o.akhir)) + '</b><span>' +
@@ -817,6 +941,8 @@ function muatRekod() {
 $('senaraiRekod').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-pdf]');
   if (b) simpanPdf(S.notis[+b.dataset.pdf]);
+  var h = e.target.closest('button[data-harian]');
+  if (h) simpanPdf(S.harian[+h.dataset.harian], true);
 });
 
 /* ---------- Pasukan ---------- */
@@ -853,7 +979,7 @@ function bersihkanAlamat() {
 window.addEventListener('hashchange', function () {
   bersihkanAlamat();
   var h = location.hash.slice(1);
-  if (S.u && ['utama', 'harian', 'mingguan', 'rekod', 'pasukan'].indexOf(h) >= 0 && h !== S.panel) tukar(h);
+  if (S.u && ['utama', 'harian', 'notis', 'mingguan', 'rekod', 'pasukan'].indexOf(h) >= 0 && h !== S.panel) tukar(h);
 });
 (function () {
   bersihkanAlamat();
