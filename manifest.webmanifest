@@ -1,7 +1,7 @@
 {
   "name": "Laporan Pengawas SMK Bugaya II",
   "short_name": "Pengawas",
-  "description": "Laporan harian dan mingguan pengawas SMK Bugaya II Semporna",
+  "description": "Notis salah laku dan laporan mingguan pengawas SMK Bugaya II Semporna",
   "lang": "ms",
   "id": "./",
   "start_url": "./#utama",
