@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="tetapan.js"></script>
-<script src="notis-pdf.js?v=2.3"></script>
+<script src="notis-pdf.js?v=2.5"></script>
 <style>
   :root { --biru:#13233d; --biru2:#20365a; --emas:#e0b252; --kertas:#fffdf7; --teks:#111827; --kelabu:#6b7280;
           --garis:#e5e1d6; --hijau:#15803d; --merah:#b91c1c; --kuning:#a16207; }
@@ -219,7 +219,7 @@
     </form>
     <div class="kaki">
       Untuk kegunaan pengawas dan guru disiplin SMK Bugaya II sahaja<br>
-      <span id="versiKaki">Versi 2.4 · 30 Disember 2026</span><br>
+      <span id="versiKaki">Versi 2.5 · 30 Disember 2026</span><br>
       Oleh Cikgu Henry Able Padtong
     </div>
   </div>
@@ -303,7 +303,7 @@
           <label for="nNama">Nama murid</label>
           <input id="nNama" maxlength="100" autocapitalize="characters" autocomplete="off">
           <label for="nKelas">Ting/Tahun</label>
-          <input id="nKelas" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="contoh: 3 BESTARI">
+          <input id="nKelas" maxlength="30" autocapitalize="characters" autocomplete="off" placeholder="contoh: 3 BESTARI">
         </div>
         <div class="kad">
           <h3>Kesalahan murid</h3>
@@ -428,7 +428,7 @@
 
 <script>
 'use strict';
-var VERSI = '2.4';
+var VERSI = '2.5';
 var $ = function (id) { return document.getElementById(id); };
 var S = { token: '', u: null, rj: null, pasukan: null, panel: 'utama' };
 
