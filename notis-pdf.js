@@ -3,6 +3,109 @@
 function notisPdf(n) { return pdfDokumen_([halamanNotis_(n)]); }
 /** Laporan Pengawas (harian), diikuti setiap notis salah laku hari itu sebagai lampiran. */
 function harianPdf(h) { return pdfDokumen_(halamanHarian_(h).concat((h.notis || []).map(halamanNotis_))); }
+/** Laporan Mingguan: rumusan notis salah laku dan laporan harian, dengan tandatangan pelapor. */
+function mingguanPdf(m) { return pdfDokumen_(halamanMingguan_(m)); }
+function halamanMingguan_(m) {
+  var KIRI = 56, LEBAR = 566, HAD = 895, helai = [], A, y;
+  var NAMA = ['Lewat ke Sekolah', 'Ponteng Perhimpunan', 'Ponteng Kelas', 'Kesalahan Kekemasan Diri', 'Kesalahan Tingkah Laku'];
+  var HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+  function tkh(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function hari(iso) { var p = String(iso).split('-'); return HARI[new Date(Date.UTC(+p[0], p[1] - 1, +p[2], 12)).getUTCDay()]; }
+  function baru() { A = pdfAlat_(); A.o.push('1 J 1 j 0.7 w 0 G 0 g'); helai.push(A.o); y = 70; }
+  function perlu(h) { if (y + h > HAD) baru(); }
+  function balut(t, lebar, saiz, font) {
+    var keluar = [], b = '';
+    A.bersih(t).split(' ').forEach(function (k) {
+      if (b && A.lebar(b + ' ' + k, saiz, font) > lebar) { keluar.push(b); b = ''; }
+      b = b ? b + ' ' + k : k;
+      while (b.length > 1 && A.lebar(b, saiz, font) > lebar) {
+        var i = b.length; while (i > 1 && A.lebar(b.slice(0, i), saiz, font) > lebar) i--;
+        keluar.push(b.slice(0, i)); b = b.slice(i);
+      }
+    });
+    if (b) keluar.push(b);
+    return keluar.length ? keluar : [''];
+  }
+  function tajuk(t) { perlu(70); y += 14; A.teks(KIRI, y, t, 13, 2); A.garis([KIRI, y + 6, KIRI + LEBAR, y + 6], 1.2); y += 24; }
+  function ayat(t, inden, font) {
+    String(t || '').split('\n').forEach(function (p) {
+      if (!p.trim()) return;
+      balut(p, LEBAR - (inden || 0), 11.5, font || 1).forEach(function (b) { perlu(17); A.teks(KIRI + (inden || 0), y, b, 11.5, font || 1); y += 17; });
+    });
+  }
+  /** Jadual dengan tajuk lajur; diulang pada halaman baharu. */
+  function jadual(lebar, kepala, baris) {
+    function lukisBaris(sel, font) {
+      var isi = sel.map(function (v, i) { return balut(v, lebar[i] - 10, 10.5, font); });
+      var t = Math.max.apply(null, isi.map(function (x) { return x.length; })) * 14 + 7;
+      if (y + t > HAD) { baru(); if (font !== 2) lukisBaris(kepala, 2); }
+      var x = KIRI;
+      isi.forEach(function (B, i) { A.kotak(x, y - 12, lebar[i], t); B.forEach(function (b, j) { A.teks(x + 5, y + 2 + j * 14, b, 10.5, font); }); x += lebar[i]; });
+      y += t;
+    }
+    perlu(60); lukisBaris(kepala, 2); baris.forEach(function (r) { lukisBaris(r, 1); }); y += 8;
+  }
+
+  var N = (m.notis || []).slice().sort(function (a, b) { return a.tarikh + a.masa < b.tarikh + b.masa ? -1 : 1; });
+  var L = (m.harian || []).slice().sort(function (a, b) { return a.tarikh + a.pasukan < b.tarikh + b.pasukan ? -1 : 1; });
+  var P = (m.pasukan || []).slice();
+  N.concat(L).forEach(function (o) { if (P.indexOf(o.pasukan) < 0) P.push(o.pasukan); });
+  var jumlah = [0, 0, 0, 0, 0];
+  N.forEach(function (n) { (n.kesalahan || []).forEach(function (k) { jumlah[k - 1]++; }); });
+  var total = jumlah.reduce(function (a, b) { return a + b; }, 0);
+
+  baru();
+  A.teks(339, y, 'LAPORAN MINGGUAN PENGAWAS', 16, 2, 'tengah'); y += 20;
+  A.teks(339, y, 'BADAN PENGAWAS SMK BUGAYA II', 12, 2, 'tengah'); y += 30;
+  A.teks(KIRI, y, 'MINGGU: ' + tkh(m.mula) + ' hingga ' + tkh(m.akhir), 12, 1); y += 18;
+  A.teks(KIRI, y, 'Notis salah laku: ' + N.length + '  |  Jumlah kesalahan: ' + total + '  |  Laporan harian: ' + L.length, 12, 1); y += 10;
+
+  tajuk('A. Rumusan notis salah laku');
+  jadual([426, 140], ['Kesalahan', 'Jumlah'], NAMA.map(function (k, i) { return [(i + 1) + '. ' + k, String(jumlah[i])]; }).concat([['JUMLAH', String(total)]]));
+  jadual([206, 120, 120, 120], ['Pasukan', 'Notis', 'Kesalahan', 'Laporan harian'], P.map(function (p) {
+    var M = N.filter(function (n) { return n.pasukan === p; });
+    return [p, String(M.length), String(M.reduce(function (a, n) { return a + (n.kesalahan || []).length; }, 0)),
+      String(L.filter(function (h) { return h.pasukan === p; }).length)];
+  }));
+  if (N.length) {
+    jadual([70, 156, 60, 280], ['Tarikh', 'Nama murid', 'Ting.', 'Kesalahan'], N.map(function (n) {
+      return [tkh(n.tarikh).slice(0, 5), n.nama, n.kelas, (n.kesalahan || []).map(function (k) {
+        var t = k === 4 ? n.nyata4 : k === 5 ? n.nyata5 : ''; return NAMA[k - 1] + (t ? ' (' + t + ')' : ''); }).join(', ')];
+    }));
+  } else ayat('Tiada notis salah laku pada minggu ini.');
+
+  tajuk('B. Rumusan laporan harian');
+  if (!L.length) ayat('Tiada laporan harian diterima pada minggu ini.');
+  L.forEach(function (h) {
+    perlu(70);
+    ayat(hari(h.tarikh) + ' ' + tkh(h.tarikh) + '  |  ' + h.pasukan + '  |  ' + h.tempat, 0, 2);
+    [['Pemerhatian', h.pemerhatian], ['Kebersihan', h.kebersihan], ['Kejadian disiplin', h.kejadian], ['Lain-lain', h.lain]].forEach(function (r) {
+      if (r[1]) ayat(r[0] + ': ' + r[1], 14);
+    });
+    y += 6;
+  });
+
+  tajuk('C. Laporan Ketua Pengawas');
+  [['Pencapaian', m.pencapaian], ['Isu utama disiplin', m.isu], ['Pasukan terbaik', m.pasukanTerbaik], ['Cadangan penambahbaikan', m.cadangan],
+   ['Perhatian guru disiplin', m.perhatian]].forEach(function (r) { perlu(34); ayat(r[0], 0, 2); ayat(r[1] || '-', 14); y += 4; });
+
+  perlu(114); y += 14;
+  A.teks(KIRI, y, 'DILAPORKAN OLEH:', 12, 1); A.teks(360, y, 'DISAHKAN OLEH:', 12, 1);
+  (m.ttd || []).forEach(function (s) {
+    var q = [];
+    for (var i = 0; i + 1 < s.length; i += 2) q.push(90 + s[i] * 0.16, y + 8 + s[i + 1] * 0.16);
+    if (q.length) A.garis(q, 1.4);
+  });
+  [KIRI, 360].forEach(function (x) { A.garis([x, y + 62, x + 215, y + 62], 0.6); A.teks(x, y + 80, '(', 12, 1); A.teks(x + 215, y + 80, ')', 12, 1, 'kanan'); });
+  A.teks(KIRI + 107, y + 80, m.pelapor, 11.5, 1, 'tengah', 195);
+  A.teks(KIRI + 107, y + 96, m.jawatan, 10, 1, 'tengah', 210);
+
+  return helai.map(function (o, i) {
+    A = pdfAlat_();
+    A.teks(KIRI, 930, (m.id ? 'No. rujukan: ' + m.id + '   |   ' : '') + 'Muka ' + (i + 1) + '/' + helai.length + '   |   Sistem Laporan Pengawas', 9.5, 1);
+    return o.concat(A.o).join('\n');
+  });
+}
 function pdfAlat_() {
   var W = '278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584'.split(',');
   var WB = '278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584'.split(',');

@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="tetapan.js"></script>
-<script src="notis-pdf.js?v=2.1"></script>
+<script src="notis-pdf.js?v=2.3"></script>
 <style>
   :root { --biru:#13233d; --biru2:#20365a; --emas:#e0b252; --kertas:#fffdf7; --teks:#111827; --kelabu:#6b7280;
           --garis:#e5e1d6; --hijau:#15803d; --merah:#b91c1c; --kuning:#a16207; }
@@ -144,7 +144,7 @@
   .kotak-semak input[type=checkbox] { width:22px; height:22px; min-height:0; flex:none; accent-color:var(--biru); }
   .kotak-semak small { display:block; color:var(--kelabu); font-size:11.5px; }
   .baris3 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  #ttd, #ttdH { display:block; width:100%; aspect-ratio:10/3; border:1.5px dashed #9ca3af; border-radius:10px; background:#fff; touch-action:none; cursor:crosshair; }
+  #ttd, #ttdH, #ttdM { display:block; width:100%; aspect-ratio:10/3; border:1.5px dashed #9ca3af; border-radius:10px; background:#fff; touch-action:none; cursor:crosshair; }
   input[readonly] { background:#f3f4f6; color:#4b5563; }
 
   /* Animasi penghantaran laporan */
@@ -219,7 +219,7 @@
     </form>
     <div class="kaki">
       Untuk kegunaan pengawas dan guru disiplin SMK Bugaya II sahaja<br>
-      <span id="versiKaki">Versi 2.2 · 30 Disember 2026</span><br>
+      <span id="versiKaki">Versi 2.3 · 30 Disember 2026</span><br>
       Oleh Cikgu Henry Able Padtong
     </div>
   </div>
@@ -363,7 +363,12 @@
         <textarea id="mCadangan" maxlength="1500"></textarea>
         <label for="mPerhatian">Perkara yang perlu perhatian guru disiplin</label>
         <textarea id="mPerhatian" maxlength="1500"></textarea>
+        <label for="ttdM">Tandatangan pelapor (lukis dengan jari)</label>
+        <canvas id="ttdM" width="1000" height="300" aria-label="Ruang tandatangan pelapor mingguan"></canvas>
+        <button class="btn garis" id="btnPadamM" type="button" style="margin-top:8px">Padam tandatangan</button>
+        <label for="mPelapor">Nama pelapor</label><input id="mPelapor" readonly>
         <p class="ralat" id="ralatMingguan" role="alert"></p>
+        <button class="btn garis penuh" id="btnLihatM" type="button" style="margin-bottom:10px">Pratonton PDF</button>
         <button class="btn emas penuh" id="btnMingguan" type="submit">Hantar laporan mingguan</button>
       </form>
     </section>
@@ -423,7 +428,7 @@
 
 <script>
 'use strict';
-var VERSI = '2.2';
+var VERSI = '2.3';
 var $ = function (id) { return document.getElementById(id); };
 var S = { token: '', u: null, rj: null, pasukan: null, panel: 'utama' };
 
@@ -512,7 +517,7 @@ $('borangLog').onsubmit = function (e) {
 /* Tutup sesi aplikasi ini sahaja (akaun Sekolah Maya kekal) */
 function tutupSesi(mesej) {
   S.token = ''; S.u = null; S.pasukan = null; simpan('lp_token', ''); simpan('lp_ident', ''); $('toast').hidden = true;
-  kosongkanHarian(); $('borangNotis').reset(); padamTtd(); nyatakan(); nonce = ''; S.notis = null; $('senaraiRekod').innerHTML = '';
+  ttdMingguan.padam(); $('borangMingguan').reset(); kosongkanHarian(); $('borangNotis').reset(); padamTtd(); nyatakan(); nonce = ''; S.notis = null; $('senaraiRekod').innerHTML = '';
   $('nTarikh').value = ''; $('nMasa').value = ''; $('rPasukan').innerHTML = ''; $('rDari').value = ''; $('mTarikh').value = '';
   $('app').hidden = true; $('log').hidden = false;
   $('ralatLog').textContent = mesej || '';
@@ -626,7 +631,7 @@ function padTandatangan(idKanvas, idButang) {
   $(idButang).onclick = alat.padam;
   return alat;
 }
-var ttdNotis = padTandatangan('ttd', 'btnPadam'), ttdHarian = padTandatangan('ttdH', 'btnPadamH');
+var ttdNotis = padTandatangan('ttd', 'btnPadam'), ttdHarian = padTandatangan('ttdH', 'btnPadamH'), ttdMingguan = padTandatangan('ttdM', 'btnPadamM');
 function padamTtd() { ttdNotis.padam(); }
 
 function ditanda(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' input:checked'), function (c) { return c.value; }); }
@@ -660,10 +665,10 @@ function bacaNotis() {
     sekolah: 'SMK BUGAYA II' };
 }
 /* PDF: kongsi (telefon) atau muat turun */
-function simpanPdf(n, harian) {
-  var s = harian ? harianPdf(n) : notisPdf(n), b = new Uint8Array(s.length);
+function simpanPdf(n, jenis) {
+  var s = jenis === 'mingguan' ? mingguanPdf(n) : jenis ? harianPdf(n) : notisPdf(n), b = new Uint8Array(s.length);
   for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255;
-  var nama = harian ? 'Laporan_Pengawas_' + n.tarikh + '_' + String(n.pasukan || '').replace(/\W+/g, '_') + '.pdf' : notisNamaFail(n), fail;
+  var nama = jenis === 'mingguan' ? 'Laporan_Mingguan_' + n.mula + '.pdf' : jenis ? 'Laporan_Pengawas_' + n.tarikh + '_' + String(n.pasukan || '').replace(/\W+/g, '_') + '.pdf' : notisNamaFail(n), fail;
   try { fail = new File([b], nama, { type: 'application/pdf' }); } catch (e) { }
   var muatTurun = function () {
     var url = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })), a = document.createElement('a');
@@ -861,6 +866,7 @@ function muatMinggu() {
     if (R.sudahDihantar) {
       $('notisMingguan').innerHTML = '<div class="notis hijau">Laporan mingguan ini sudah dihantar oleh ' + esc(R.sudahDihantar.oleh) + ' (' + esc(pendek(R.sudahDihantar.masa)) + ' ' + esc(R.sudahDihantar.masa.slice(11, 16)) + '). Lihat di Rekod.</div>';
     } else if (S.u.bolehMingguan) {
+      $('mPelapor').value = S.u.nama;
       $('mTerbaik').innerHTML = '<option value="">Tiada / belum ditentukan</option>' + R.pasukan.map(function (p) { return '<option>' + esc(p.pasukan) + '</option>'; }).join('');
       $('borangMingguan').hidden = false;
     } else {
@@ -872,8 +878,9 @@ $('borangMingguan').onsubmit = function (e) {
   e.preventDefault();
   var r = $('ralatMingguan'); r.textContent = '';
   if (!$('mPencapaian').value.trim()) { r.textContent = 'Sila isi ringkasan pencapaian minggu ini.'; $('mPencapaian').focus(); return; }
+  if (!ttdMingguan.nilai().length) { r.textContent = 'Sila tandatangan laporan.'; return; }
   var d = { tarikh: $('mTarikh').value, pencapaian: $('mPencapaian').value, isu: $('mIsu').value, pasukanTerbaik: $('mTerbaik').value,
-            cadangan: $('mCadangan').value, perhatian: $('mPerhatian').value };
+            cadangan: $('mCadangan').value, perhatian: $('mPerhatian').value, ttd: ttdMingguan.nilai() };
   var b = $('btnMingguan'); b.disabled = true; b.textContent = 'Menghantar…';
   var R = S.minggu || {}, julat = pendek(R.mula || d.tarikh) + ' – ' + pendek(R.akhir || d.tarikh);
   hantarBeranimasi({
@@ -883,10 +890,25 @@ $('borangMingguan').onsubmit = function (e) {
     meta: 'Laporan Mingguan · ' + julat,
     janji: function () { return panggil('hantar_mingguan', S.token, d); }
   }).then(function (res) {
+    $('fxPdf').hidden = false;
+    $('fxPdf').onclick = function () { pdfMinggu(d.tarikh); };
     $('fxSelesai').onclick = function () { tutupFx(); muatMinggu(); };
-    $('borangMingguan').reset();
+    $('borangMingguan').reset(); ttdMingguan.padam();
   }).catch(function (err) { r.textContent = err.message; })
     .then(function () { b.disabled = false; b.textContent = 'Hantar laporan mingguan'; });
+};
+
+/** Ambil data minggu itu dan jana PDF. `draf` = isian borang untuk pratonton. */
+function pdfMinggu(tarikh, draf) {
+  toast('Menyediakan PDF…');
+  panggil('data_mingguan', S.token, tarikh).then(function (m) {
+    if (draf) Object.keys(draf).forEach(function (k) { m[k] = draf[k]; });
+    simpanPdf(m, 'mingguan');
+  }).catch(function (e) { toast(e.message); });
+}
+$('btnLihatM').onclick = function () {
+  pdfMinggu($('mTarikh').value, { pencapaian: $('mPencapaian').value, isu: $('mIsu').value, pasukanTerbaik: $('mTerbaik').value, cadangan: $('mCadangan').value,
+    perhatian: $('mPerhatian').value, ttd: ttdMingguan.nilai(), pelapor: S.u.nama, jawatan: S.u.jawatan });
 };
 
 /* ---------- Rekod ---------- */
@@ -926,12 +948,13 @@ function muatRekod() {
         '</dl><button class="btn emas penuh" type="button" data-harian="' + i + '" style="margin-top:10px">Muat turun PDF laporan</button></div></details>' };
     }));
     var M = R.mingguan.map(function (o) {
+      var butang = S.u.lihatSemua ? '<button class="btn emas penuh" type="button" data-minggu="' + esc(o.mula) + '" style="margin-top:10px">Muat turun PDF mingguan</button>' : '';
       var kes = kat.map(function (k) { return k + ': ' + (o.kes[k] || 0); }).join('\n');
       return { masa: o.dihantar, html: '<details><summary><span class="jenis m">MINGGUAN</span><span class="ringkas-teks"><b>' + esc(pendek(o.mula)) + ' – ' + esc(pendek(o.akhir)) + '</b><span>' +
         esc(o.bilLaporan + ' notis') + '</span></span><span class="bil">' + o.jumlahKes + ' salah</span></summary><div class="isi"><dl>' +
         baris('Kesalahan', kes) + baris('Pasukan terbaik', o.pasukanTerbaik) + baris('Pencapaian', o.pencapaian) +
         baris('Isu utama', o.isu) + baris('Cadangan', o.cadangan) + baris('Perhatian guru', o.perhatian) +
-        baris('Dihantar oleh', o.penghantar + ' · ' + pendek(o.dihantar)) + '</dl></div></details>' };
+        baris('Dihantar oleh', o.penghantar + ' · ' + pendek(o.dihantar)) + '</dl>' + butang + '</div></details>' };
     });
     var semua = H.concat(M).sort(function (a, b) { return a.masa < b.masa ? 1 : -1; });
     el.innerHTML = semua.length ? semua.map(function (x) { return x.html; }).join('') : '<div class="kad memuat">Tiada rekod dalam tempoh ini.</div>';
@@ -943,6 +966,8 @@ $('senaraiRekod').addEventListener('click', function (e) {
   if (b) simpanPdf(S.notis[+b.dataset.pdf]);
   var h = e.target.closest('button[data-harian]');
   if (h) simpanPdf(S.harian[+h.dataset.harian], true);
+  var m = e.target.closest('button[data-minggu]');
+  if (m) pdfMinggu(m.dataset.minggu);
 });
 
 /* ---------- Pasukan ---------- */
