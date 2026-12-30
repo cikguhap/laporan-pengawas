@@ -1,6 +1,6 @@
 // Laporan Pengawas — service worker
 // Naikkan VERSI setiap kali index.html dikemas kini.
-const VERSI = 'laporan-pengawas-v2.3';
+const VERSI = 'laporan-pengawas-v2.4';
 const WAJIB = ['./index.html', './notis-pdf.js?v=2.3'];
 const PILIHAN = ['./', './manifest.webmanifest', './tetapan.js', './lencana.png', './ikon-192.png', './ikon-512.png',
   './ikon-maskable-512.png', './apple-touch-icon.png', './favicon.png'];
